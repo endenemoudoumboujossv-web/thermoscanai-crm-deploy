@@ -30,7 +30,12 @@ input,select,textarea,button{font:inherit}button{cursor:pointer;border:0;border-
 .phone{color:var(--green);text-decoration:none}.email{color:var(--blue);text-decoration:none}.site{color:var(--orange);text-decoration:none}
 dialog{border:1px solid var(--line);background:var(--panel);color:var(--txt);border-radius:16px;padding:0;max-width:620px;width:calc(100% - 24px)}dialog::backdrop{background:rgba(0,0,0,.65)}.dlg-head{display:flex;justify-content:space-between;align-items:center;padding:16px 18px;border-bottom:1px solid var(--line)}.dlg-body{padding:16px 18px;display:grid;grid-template-columns:1fr 1fr;gap:10px}.field{display:flex;flex-direction:column;gap:4px}.field.full{grid-column:1/-1}.field label{font-size:12px;color:var(--muted)}.field input,.field select,.field textarea{background:#0a1625;border:1px solid var(--line);color:var(--txt);border-radius:8px;padding:9px}.dlg-actions{padding:14px 18px;display:flex;justify-content:flex-end;gap:8px;border-top:1px solid var(--line)}
 .empty{color:var(--muted);text-align:center;padding:35px;border:1px dashed var(--line);border-radius:14px;grid-column:1/-1}
-@media(max-width:900px){.stats{grid-template-columns:repeat(2,1fr)}.clock{text-align:left}.dlg-body{grid-template-columns:1fr}}
+.pricing{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:10px}
+.price{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:8px}.price.featured{border-color:var(--orange);box-shadow:0 0 0 1px rgba(251,146,60,.25)}
+.price h3{margin:0;font-size:16px}.price .amount{font-size:30px;font-weight:900;color:var(--blue);line-height:1.1}.price p{margin:0;color:var(--muted);font-size:12px}.price ul{margin:0;padding-left:18px;color:#cfe1f2;font-size:12px;line-height:1.65}.price .btn{margin-top:auto;text-align:center;text-decoration:none;display:block}
+.price-note{margin:0 0 16px;color:var(--muted);font-size:12px}
+.callbody{padding:16px 18px;display:block}.callbody h3{margin:6px 0 4px;font-size:20px}.callbody .meta{margin-bottom:10px}.call-now{font-size:19px;padding:14px 24px;background:var(--green);color:#032117;text-decoration:none;border-radius:11px;font-weight:900;display:inline-block;margin:8px 0}.callbody .notes{margin:12px 0}.call-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.call-progress{font-size:12px;color:var(--orange);font-weight:800;text-transform:uppercase;letter-spacing:.08em}
+@media(max-width:900px){.pricing{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}.clock{text-align:left}.dlg-body{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -38,6 +43,7 @@ dialog{border:1px solid var(--line);background:var(--panel);color:var(--txt);bor
   <div class="logo">TS</div>
   <div><h1>ThermoScanAI · CRM Prospection</h1><p>Données conservées dans ton navigateur — aucun envoi automatique.</p></div>
   <div class="spacer"></div>
+  <button class="btn good small" id="callStart">Lancer les appels</button>
   <button class="btn alt small" id="exportBtn">Exporter CSV</button>
   <button class="btn small" id="addBtn">+ Prospect</button>
 </header>
@@ -51,6 +57,27 @@ dialog{border:1px solid var(--line);background:var(--panel);color:var(--txt);bor
     </div>
     <div class="clock" id="clock">--<small id="clockLabel"></small></div>
   </section>
+  <section class="pricing" aria-label="Tarifs ThermoScanAI">
+    <article class="price">
+      <h3>Essentiel</h3><div class="amount">199 €</div>
+      <p>Pour comprendre où le bâtiment perd de l’énergie.</p>
+      <ul><li>Rapport PDF de 20 pages</li><li>Cartographie des déperditions</li><li>Travaux prioritaires classés</li></ul>
+      <a class="btn" href="https://buy.stripe.com/dRm00i99icuG8Qlah2eUU05" target="_blank" rel="noopener">Payer l’Essentiel</a>
+    </article>
+    <article class="price">
+      <h3>Complet</h3><div class="amount">349 €</div>
+      <p>Pour préparer un arbitrage budgétaire.</p>
+      <ul><li>Tout l’Essentiel</li><li>Estimation par poste de travaux</li><li>Aides et reste à charge</li></ul>
+      <a class="btn" href="https://buy.stripe.com/6oUcN4etC0LY6Id74QeUU04" target="_blank" rel="noopener">Payer le Complet</a>
+    </article>
+    <article class="price featured">
+      <h3>Premium</h3><div class="amount">599 €</div>
+      <p>Pour être accompagné après le pré-audit.</p>
+      <ul><li>Tout le Complet</li><li>Visite technique sur site</li><li>Suivi de chantier 6 mois</li></ul>
+      <a class="btn good" href="https://buy.stripe.com/cNi9AS2KU7am3w1gFqeUU06" target="_blank" rel="noopener">Payer le Premium</a>
+    </article>
+  </section>
+  <p class="price-note">Pré-audit thermique assisté par IA, pas un DPE réglementaire. Paiement en ligne sécurisé par Stripe. Aucun abonnement.</p>
   <section class="stats" id="stats"></section>
   <div class="toolbar">
     <input type="search" id="search" placeholder="Rechercher un nom, une ville, un e-mail…">
@@ -73,6 +100,11 @@ dialog{border:1px solid var(--line);background:var(--panel);color:var(--txt);bor
     <div class="field full"><label>Notes</label><textarea id="fNotes" rows="3"></textarea></div>
   </div>
   <div class="dlg-actions"><button class="btn alt" id="cancelDlg">Annuler</button><button class="btn good" id="saveDlg">Enregistrer</button></div>
+</dialog>
+<dialog id="callDlg">
+  <div class="dlg-head"><b id="callTitle">Appels</b><button class="btn alt small" id="closeCall">Fermer</button></div>
+  <div class="callbody" id="callBody"></div>
+  <div class="dlg-actions"><button class="btn alt" id="skipCall">Passer</button><button class="btn alt" id="closeCall2">Fermer</button></div>
 </dialog>
 <script>
 const KEY='thermoscanai_crm_v1';
@@ -117,6 +149,28 @@ document.getElementById('saveDlg').onclick=()=>{const nom=document.getElementByI
 document.getElementById('search').oninput=render;document.getElementById('statusFilter').onchange=render;document.getElementById('onlyEmail').onclick=e=>{e.currentTarget.classList.toggle('on');e.currentTarget.style.background=e.currentTarget.classList.contains('on')?'var(--green)':'var(--panel2)';e.currentTarget.style.color=e.currentTarget.classList.contains('on')?'#032117':'var(--txt)';render();};
 document.getElementById('exportBtn').onclick=()=>{const cols=['nom','activite','ville','telephone','email','site','statut','relance','notes','note_google','avis','raison'];const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';const csv=[cols.join(';'),...state.leads.map(l=>cols.map(c=>q(l[c])).join(';'))].join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='prospects-thermoscanai.csv';a.click();URL.revokeObjectURL(a.href);};
 const di=document.getElementById('deadlineInput');function toLocalInput(dt){const d=new Date(dt);return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16);}di.value=toLocalInput(state.deadline);document.getElementById('deadlineBtn').onclick=()=>{const v=di.value;if(!v)return;state.deadline=new Date(v).toISOString();save();tick();};
+
+let callQueue=[],callPos=0;
+function telHref(t){return 'tel:'+String(t||'').replace(/[^\d+]/g,'');}
+function nextDate(){const d=new Date();d.setDate(d.getDate()+1);return d.toISOString().slice(0,10);}
+function openCall(){
+  callQueue=state.leads.filter(l=>l.telephone&&!['paye','perdu'].includes(l.statut)).sort((a,b)=>{const rank=s=>({a_contacter:0,contacte:1,repondu:2,devis_envoye:3}[s]??4);return rank(a.statut)-rank(b.statut)||String(a.nom).localeCompare(String(b.nom),'fr');});
+  callPos=0;document.getElementById('callDlg').showModal();renderCall();
+}
+function finishCall(l,outcome){if(outcome==='rappel'){l.statut='contacte';l.relance=nextDate();}else if(outcome){l.statut=outcome;}save();render();callPos++;renderCall();}
+function renderCall(){
+  const box=document.getElementById('callBody');const title=document.getElementById('callTitle');const skip=document.getElementById('skipCall');
+  if(!callQueue.length){title.textContent='Appels';box.innerHTML='<p class="meta">Aucun prospect avec numéro de téléphone à appeler.</p>';skip.style.display='none';return;}
+  if(callPos>=callQueue.length){title.textContent='Appels terminés';box.innerHTML='<h3>Session terminée</h3><p class="meta">Tous les prospects avec téléphone ont été passés.</p>';skip.style.display='none';return;}
+  const l=callQueue[callPos];title.textContent='Appels · '+(callPos+1)+' / '+callQueue.length;skip.style.display='inline-block';
+  box.innerHTML='<div class="call-progress">Prospect '+(callPos+1)+' sur '+callQueue.length+'</div><h3>'+esc(l.nom)+'</h3><div class="meta">'+esc(l.activite||'')+(l.ville?' · '+esc(l.ville):'')+(l.email?' · '+esc(l.email):'')+'</div><a class="call-now" id="dialBtn" href="'+esc(telHref(l.telephone))+'">Appeler '+esc(l.telephone)+'</a><div class="notes"><b>Script rapide :</b> « Bonjour, David Endene, ThermoScanAI. Nous réalisons un pré-audit thermique assisté par IA à partir de photos et de factures, livré sous 48 h ouvrées. Je peux vous présenter les formules à 199, 349 et 599 € ? »</div><div class="call-actions"><button class="btn good small" data-callout="repondu">Répondu</button><button class="btn small" data-callout="devis_envoye">Devis envoyé</button><button class="btn small" data-callout="paye">Payé</button><button class="btn warn small" data-callout="rappel">Rappeler demain</button><button class="btn alt small" data-callout="contacte">Pas de réponse</button><button class="btn alt small" data-callout="perdu">Perdu</button></div>';
+  document.getElementById('dialBtn').onclick=()=>{if(l.statut==='a_contacter'){l.statut='contacte';save();render();}};
+  box.querySelectorAll('[data-callout]').forEach(b=>b.onclick=()=>finishCall(l,b.dataset.callout));
+}
+document.getElementById('callStart').onclick=openCall;
+document.getElementById('closeCall').onclick=document.getElementById('closeCall2').onclick=()=>document.getElementById('callDlg').close();
+document.getElementById('skipCall').onclick=()=>{callPos++;renderCall();};
+
 render();tick();setInterval(tick,1000);
 </script>
 </body>
