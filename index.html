@@ -44,6 +44,7 @@ dialog{border:1px solid var(--line);background:var(--panel);color:var(--txt);bor
   <div><h1>ThermoScanAI · CRM Prospection</h1><p>Données conservées dans ton navigateur — aucun envoi automatique.</p></div>
   <div class="spacer"></div>
   <button class="btn good small" id="callStart">Lancer les appels</button>
+  <button class="btn small" id="aiCallStart" style="background:var(--orange);color:#1c0b00">Appel IA · voix Mado</button>
   <button class="btn alt small" id="exportBtn">Exporter CSV</button>
   <button class="btn small" id="addBtn">+ Prospect</button>
 </header>
@@ -150,26 +151,34 @@ document.getElementById('search').oninput=render;document.getElementById('status
 document.getElementById('exportBtn').onclick=()=>{const cols=['nom','activite','ville','telephone','email','site','statut','relance','notes','note_google','avis','raison'];const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';const csv=[cols.join(';'),...state.leads.map(l=>cols.map(c=>q(l[c])).join(';'))].join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='prospects-thermoscanai.csv';a.click();URL.revokeObjectURL(a.href);};
 const di=document.getElementById('deadlineInput');function toLocalInput(dt){const d=new Date(dt);return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16);}di.value=toLocalInput(state.deadline);document.getElementById('deadlineBtn').onclick=()=>{const v=di.value;if(!v)return;state.deadline=new Date(v).toISOString();save();tick();};
 
-let callQueue=[],callPos=0;
+let callQueue=[],callPos=0,aiMode=false,madoVoice=null;
+function initMadoVoice(){try{if(!('speechSynthesis' in window))return;const vs=speechSynthesis.getVoices()||[];const fr=vs.filter(v=>/^fr([-_]|$)/i.test(v.lang));if(!fr.length)return;const wanted=[/Denise/i,/Audrey/i,/Amélie/i,/Amelie/i,/Marie/i,/Google français/i,/Microsoft/i,/female|femme/i,/Thomas/i,/Henri/i];for(const w of wanted){const v=fr.find(x=>w.test(x.name)||w.test(x.voiceURI||''));if(v){madoVoice=v;return;}}madoVoice=fr.find(v=>/Google/i.test(v.name))||fr[0];}catch(e){}}
+if('speechSynthesis' in window){initMadoVoice();speechSynthesis.onvoiceschanged=initMadoVoice;}
+function stopMado(){try{if('speechSynthesis' in window)speechSynthesis.cancel();}catch(e){}}
+function madoScript(l){return 'Bonjour '+(l.nom||'')+'. Je suis Mado, l’assistante de David Endene, chez ThermoScanAI. Nous réalisons un pré-audit thermique assisté par IA, à partir de vos photos et de vos factures. Le rapport est livré sous quarante-huit heures ouvrées. Selon votre besoin, nous proposons trois formules : Essentiel, à cent quatre-vingt-dix-neuf euros ; Complet, à trois cent quarante-neuf euros ; et Premium, à cinq cent quatre-vingt-dix-neuf euros. Ce n’est pas un DPE réglementaire. Souhaitez-vous recevoir la fiche des offres ?';}
+function speakMado(l){try{if(!('speechSynthesis' in window)){alert('La voix Mado n’est pas disponible dans ce navigateur.');return;}stopMado();const u=new SpeechSynthesisUtterance(madoScript(l));u.lang='fr-FR';u.rate=0.96;u.pitch=1.04;u.volume=1;if(madoVoice)u.voice=madoVoice;const b=document.getElementById('aiVoiceBtn');if(b)b.textContent='■ Couper la voix de Mado';u.onend=u.onerror=()=>{if(b)b.textContent='▶ Écouter avec la voix de Mado';};speechSynthesis.speak(u);}catch(e){alert('La voix Mado n’est pas disponible dans ce navigateur.');}}
 function telHref(t){return 'tel:'+String(t||'').replace(/[^\d+]/g,'');}
 function nextDate(){const d=new Date();d.setDate(d.getDate()+1);return d.toISOString().slice(0,10);}
-function openCall(){
+function openCall(ai){
+  aiMode=!!ai;
   callQueue=state.leads.filter(l=>l.telephone&&!['paye','perdu'].includes(l.statut)).sort((a,b)=>{const rank=s=>({a_contacter:0,contacte:1,repondu:2,devis_envoye:3}[s]??4);return rank(a.statut)-rank(b.statut)||String(a.nom).localeCompare(String(b.nom),'fr');});
-  callPos=0;document.getElementById('callDlg').showModal();renderCall();
+  callPos=0;document.getElementById('callDlg').showModal();renderCall();if(aiMode&&callQueue.length)setTimeout(()=>speakMado(callQueue[0]),350);
 }
-function finishCall(l,outcome){if(outcome==='rappel'){l.statut='contacte';l.relance=nextDate();}else if(outcome){l.statut=outcome;}save();render();callPos++;renderCall();}
+function finishCall(l,outcome){if(outcome==='rappel'){l.statut='contacte';l.relance=nextDate();}else if(outcome){l.statut=outcome;}save();render();callPos++;renderCall();if(aiMode&&callPos<callQueue.length)setTimeout(()=>speakMado(callQueue[callPos]),350);}
 function renderCall(){
   const box=document.getElementById('callBody');const title=document.getElementById('callTitle');const skip=document.getElementById('skipCall');
   if(!callQueue.length){title.textContent='Appels';box.innerHTML='<p class="meta">Aucun prospect avec numéro de téléphone à appeler.</p>';skip.style.display='none';return;}
   if(callPos>=callQueue.length){title.textContent='Appels terminés';box.innerHTML='<h3>Session terminée</h3><p class="meta">Tous les prospects avec téléphone ont été passés.</p>';skip.style.display='none';return;}
-  const l=callQueue[callPos];title.textContent='Appels · '+(callPos+1)+' / '+callQueue.length;skip.style.display='inline-block';
-  box.innerHTML='<div class="call-progress">Prospect '+(callPos+1)+' sur '+callQueue.length+'</div><h3>'+esc(l.nom)+'</h3><div class="meta">'+esc(l.activite||'')+(l.ville?' · '+esc(l.ville):'')+(l.email?' · '+esc(l.email):'')+'</div><a class="call-now" id="dialBtn" href="'+esc(telHref(l.telephone))+'">Appeler '+esc(l.telephone)+'</a><div class="notes"><b>Script rapide :</b> « Bonjour, David Endene, ThermoScanAI. Nous réalisons un pré-audit thermique assisté par IA à partir de photos et de factures, livré sous 48 h ouvrées. Je peux vous présenter les formules à 199, 349 et 599 € ? »</div><div class="call-actions"><button class="btn good small" data-callout="repondu">Répondu</button><button class="btn small" data-callout="devis_envoye">Devis envoyé</button><button class="btn small" data-callout="paye">Payé</button><button class="btn warn small" data-callout="rappel">Rappeler demain</button><button class="btn alt small" data-callout="contacte">Pas de réponse</button><button class="btn alt small" data-callout="perdu">Perdu</button></div>';
+  const l=callQueue[callPos];title.textContent=(aiMode?'Appel IA · voix Mado':'Appels')+' · '+(callPos+1)+' / '+callQueue.length;skip.style.display='inline-block';
+  box.innerHTML='<div class="call-progress">Prospect '+(callPos+1)+' sur '+callQueue.length+'</div><h3>'+esc(l.nom)+'</h3><div class="meta">'+esc(l.activite||'')+(l.ville?' · '+esc(l.ville):'')+(l.email?' · '+esc(l.email):'')+'</div><a class="call-now" id="dialBtn" href="'+esc(telHref(l.telephone))+'">Appeler '+esc(l.telephone)+'</a><div class="notes"><b>Script Mado :</b> « Bonjour, je suis Mado, l’assistante de David Endene chez ThermoScanAI. Nous réalisons un pré-audit thermique assisté par IA à partir de vos photos et factures, livré sous 48 h ouvrées. Trois formules : 199, 349 et 599 €. Ce n’est pas un DPE réglementaire. »</div><button class="btn small good" id="aiVoiceBtn">▶ Écouter avec la voix de Mado</button><div class="call-actions"><button class="btn good small" data-callout="repondu">Répondu</button><button class="btn small" data-callout="devis_envoye">Devis envoyé</button><button class="btn small" data-callout="paye">Payé</button><button class="btn warn small" data-callout="rappel">Rappeler demain</button><button class="btn alt small" data-callout="contacte">Pas de réponse</button><button class="btn alt small" data-callout="perdu">Perdu</button></div>';
   document.getElementById('dialBtn').onclick=()=>{if(l.statut==='a_contacter'){l.statut='contacte';save();render();}};
+  document.getElementById('aiVoiceBtn').onclick=()=>speakMado(l);
   box.querySelectorAll('[data-callout]').forEach(b=>b.onclick=()=>finishCall(l,b.dataset.callout));
 }
-document.getElementById('callStart').onclick=openCall;
-document.getElementById('closeCall').onclick=document.getElementById('closeCall2').onclick=()=>document.getElementById('callDlg').close();
-document.getElementById('skipCall').onclick=()=>{callPos++;renderCall();};
+document.getElementById('callStart').onclick=()=>openCall(false);
+document.getElementById('aiCallStart').onclick=()=>openCall(true);
+document.getElementById('closeCall').onclick=document.getElementById('closeCall2').onclick=()=>{stopMado();document.getElementById('callDlg').close();};
+document.getElementById('skipCall').onclick=()=>{stopMado();callPos++;renderCall();if(aiMode&&callPos<callQueue.length)setTimeout(()=>speakMado(callQueue[callPos]),350);};
 
 render();tick();setInterval(tick,1000);
 </script>
